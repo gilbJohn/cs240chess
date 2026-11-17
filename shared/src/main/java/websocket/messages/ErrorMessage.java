@@ -1,7 +1,10 @@
 package websocket.messages;
 
+import com.google.gson.annotations.SerializedName;
+
 public class ErrorMessage extends ServerMessage{
 
+    @SerializedName("errorMessage")
     private final String error;
 
     public ErrorMessage(String error) {
