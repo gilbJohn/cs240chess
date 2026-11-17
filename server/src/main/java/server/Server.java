@@ -49,6 +49,12 @@ public class Server {
         javalin.get("/game", gameHandler::listGames);
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
+
+        javalin.ws("/ws", ws -> {
+            ws.onMessage(ctx -> {
+                System.out.println("A WebSocket message was received");
+            });
+        });
     }
     public int run(int desiredPort) {
         javalin.start(desiredPort);
