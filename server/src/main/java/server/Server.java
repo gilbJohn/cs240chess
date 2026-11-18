@@ -9,6 +9,7 @@ import handler.*;
 import dataaccess.*;
 import dataaccess.sql.SqlDataAccess;
 import io.javalin.http.Context;
+import websocket.commands.UserGameCommand;
 
 
 public class Server {
@@ -50,10 +51,10 @@ public class Server {
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
 
+        var webSocketHandler = new WebSocketHandler(dataAccess);
+
         javalin.ws("/ws", ws -> {
-            ws.onMessage(ctx -> {
-                System.out.println("A WebSocket message was received");
-            });
+            ws.onMessage(webSocketHandler::handleMessage);
         });
     }
     public int run(int desiredPort) {
