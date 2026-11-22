@@ -7,11 +7,14 @@ import io.javalin.websocket.WsMessageContext;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class WebSocketHandler {
 
     private final DataAccess dataAccess;
     private final Gson gson = new Gson();
+    private final Map<String, GameConnection> connections = new ConcurrentHashMap<>();
 
     public WebSocketHandler(DataAccess dataAccess) {
         this.dataAccess = dataAccess;
@@ -23,36 +26,55 @@ public class WebSocketHandler {
                 UserGameCommand.class
         );
 
-        if (command.getCommandType() == UserGameCommand.CommandType.CONNECT) {
+        switch (command.getCommandType()) {
+            case CONNECT -> {
+                var auth = getDataAccess().getAuth(command.getAuthToken());
 
-            var auth = getDataAccess().getAuth(command.getAuthToken());
+                if (auth == null) {
+                    var error = new ErrorMessage("Error: Invalid auth token");
+                    ctx.send(new Gson().toJson(error));
+                    return;
+                }
 
-            if (auth == null) {
-                var error = new ErrorMessage("Error: Invalid auth token");
-                ctx.send(new Gson().toJson(error));
-                return;
+                if(command.getGameID() == null) {
+                    var error = new ErrorMessage("Error: Invalid Game ID");
+                    ctx.send(new Gson().toJson(error));
+                    return;
+                }
+
+                var gameData = dataAccess.getGame(command.getGameID());
+
+                if(gameData == null) {
+                    var error = new ErrorMessage("Error: Game Not Found");
+                    ctx.send(new Gson().toJson(error));
+                    return;
+                }
+                connections.put(ctx.sessionId(), new GameConnection(command.getGameID(), auth.username(), ctx));
+
+                var message = new LoadGameMessage(gameData.game());
+                ctx.send(new Gson().toJson(message));
             }
 
-            if(command.getGameID() == null) {
-                var error = new ErrorMessage("Error: Invalid Game ID");
-                ctx.send(new Gson().toJson(error));
-                return;
+            case MAKE_MOVE -> {
             }
+            case LEAVE -> {
 
-            var gameData = dataAccess.getGame(command.getGameID());
-
-            if(gameData == null) {
-                var error = new ErrorMessage("Error: Game Not Found");
-                ctx.send(new Gson().toJson(error));
-                return;
             }
-            var message = new LoadGameMessage(gameData.game());
-            ctx.send(new Gson().toJson(message));
+            case RESIGN -> {
+            }
         }
+
         System.out.println("Command received: " + command.getCommandType());
+
     }
 
     public DataAccess getDataAccess() {
         return dataAccess;
     }
+
+    private record GameConnection(
+            int gameID,
+            String username,
+            WsMessageContext context
+    ) {}
 }
