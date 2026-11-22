@@ -7,6 +7,8 @@ import io.javalin.websocket.WsMessageContext;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -53,6 +55,25 @@ public class WebSocketHandler {
 
                 var message = new LoadGameMessage(gameData.game());
                 ctx.send(new Gson().toJson(message));
+
+                String username = auth.username();
+                String role;
+
+                if(username.equals(gameData.whiteUsername())) {
+                    role = "White";
+                } else if (username.equals(gameData.blackUsername())) {
+                    role = "Black";
+                } else {
+                    role = "Observer";
+                }
+
+                var notification = new NotificationMessage(username + " connected as " + role);
+
+                for (var connection: connections.values()) {
+                    if(connection.gameID() == command.getGameID() && !connection.context().sessionId().equals(ctx.sessionId())) {
+                        connection.context().send(gson.toJson(notification));
+                    }
+                }
             }
 
             case MAKE_MOVE -> {
