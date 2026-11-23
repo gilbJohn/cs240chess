@@ -77,6 +77,7 @@ public class WebSocketHandler {
             }
 
             case MAKE_MOVE -> {
+
             }
             case LEAVE -> {
 

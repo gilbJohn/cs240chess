@@ -4,12 +4,14 @@ import model.GameData;
 
 import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.net.http.WebSocket;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class LoggedInClient {
+public class LoggedInClient implements ServerMessageObserver{
     private final ServerFacade facade;
+    private WebSocketCommunicator communicator;
 
     public LoggedInClient(ServerFacade facade) {
         this.facade = facade;
@@ -84,6 +86,10 @@ public class LoggedInClient {
         }
 
         facade.joinGame(color, gameId, authToken);
+
+        communicator = new WebSocketCommunicator(this);
+        communicator.connect(authToken, gameId);
+
         BoardRenderer.draw(game.game().getBoard(), color);
     }
 
@@ -129,5 +135,10 @@ public class LoggedInClient {
 
         System.out.println("Run list and enter one of the game numbers shown.");
         return null;
+    }
+
+    @Override
+    public void notify(String message) {
+        System.out.println("\nServer message: " + message);
     }
 }
