@@ -13,6 +13,7 @@ public class WebSocketCommunicator implements WebSocket.Listener {
     private final WebSocket webSocket;
     private final ServerMessageObserver observer;
     private final Gson gson = new Gson();
+    private final StringBuilder messageParts = new StringBuilder();
 
     public WebSocketCommunicator(ServerMessageObserver observer) {
         this.observer = observer;
@@ -35,7 +36,14 @@ public class WebSocketCommunicator implements WebSocket.Listener {
 
     @Override
     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
-        observer.notify(data.toString());
+
+        messageParts.append(data);
+
+        if(last) {
+            String completeMessage = messageParts.toString();
+            messageParts.setLength(0);
+            observer.notify(completeMessage);
+        }
         webSocket.request(1);
         return null;
     }

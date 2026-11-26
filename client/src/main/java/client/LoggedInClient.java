@@ -3,8 +3,6 @@ package client;
 import model.GameData;
 
 import java.io.IOException;
-import java.net.http.HttpResponse;
-import java.net.http.WebSocket;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -66,52 +64,56 @@ public class LoggedInClient implements ServerMessageObserver{
 
     }
 
-    public void joinGame(String[] parts, String authToken)
+    public boolean joinGame(String[] parts, String authToken)
             throws IOException, InterruptedException {
         if (parts.length != 3) {
             System.out.println("Usage: join <WHITE|BLACK> <GAME_NUMBER>");
-            return;
+            return false;
         }
 
         String color = parts[1];
         Integer gameId = gameIdFor(parts[2]);
         if (gameId == null) {
-            return;
+            return false;
         }
 
         GameData game = findGame(gameId, authToken);
         if (game == null) {
             System.out.println("Game no longer available. Run list again.");
-            return;
+            return false;
         }
 
         facade.joinGame(color, gameId, authToken);
 
-        communicator = new WebSocketCommunicator(this);
+        PlayingClient playing = new PlayingClient(color, true);
+        communicator = new WebSocketCommunicator(playing);
         communicator.connect(authToken, gameId);
 
-        BoardRenderer.draw(game.game().getBoard(), color);
+        return true;
     }
 
 
-    public void observe(String[] parts, String authToken) throws IOException, InterruptedException {
+    public boolean observe(String[] parts, String authToken) throws IOException, InterruptedException {
         if (parts.length != 2) {
             System.out.println("Usage: observe <GAME_ID>");
-            return;
+            return false;
         }
 
         Integer gameID = gameIdFor(parts[1]);
         if (gameID == null) {
-            return;
+            return false;
         }
 
         GameData game = findGame(gameID, authToken);
         if (game == null) {
             System.out.println("Game no longer available. Run list again.");
-            return;
+            return false;
         }
 
-        BoardRenderer.draw(game.game().getBoard(), "WHITE");
+        PlayingClient playing = new PlayingClient("WHITE", false);
+        communicator = new WebSocketCommunicator(playing);
+        communicator.connect(authToken, gameID);
+        return true;
     }
 
     private GameData findGame(int gameID, String authToken) throws IOException, InterruptedException {
