@@ -12,14 +12,14 @@ public class ClientMain {
         ServerFacade facade = new ServerFacade(8080);
         LoggedOutClient loggedOut = new LoggedOutClient(facade);
         LoggedInClient loggedIn = new LoggedInClient(facade);
-        boolean inGame = false;
+        PlayingClient playing = null;
         String authToken = null;
 
         try (Scanner scanner = new Scanner(System.in)){
             while (true) {
                 if (authToken == null) {
                     System.out.println("\n[Logged OUT] > ");
-                } else if (inGame){
+                } else if (playing != null){
                     System.out.println("\n[Playing] > ");
                 } else {
                     System.out.println("[Logged IN] > ");
@@ -45,13 +45,13 @@ public class ClientMain {
                             default -> System.out.println("Please enter a valid command.");
                         }
 
-                    } else if (inGame) {
+                    } else if (playing != null) {
                         switch (command) {
                             case "help" -> System.out.println(" ");
-                            case "redraw" -> System.out.println(" ");
-                            case "leave" -> System.out.println(" ");
-                            case "move" -> System.out.println(" ");
-                            case "resign" -> System.out.println(" ");
+                            case "redraw" -> playing.printHelp();
+                            case "leave" -> playing.leave();
+                            case "move" -> playing.move();
+                            case "resign" -> playing.resign();
                             default -> System.out.println("Enter a Valid Command");
                         }
                     } else {
@@ -60,8 +60,8 @@ public class ClientMain {
                             case "logout" -> authToken = loggedIn.logout(authToken);
                             case "create" -> loggedIn.createGame(parts, authToken);
                             case "list" -> loggedIn.listGames(authToken);
-                            case "join" -> inGame = loggedIn.joinGame(parts, authToken);
-                            case "observe" -> inGame = loggedIn.observe(parts, authToken);
+                            case "join" -> playing = loggedIn.joinGame(parts, authToken);
+                            case "observe" -> playing = loggedIn.observe(parts, authToken);
                             default -> System.out.println("Please enter a valid command.");
                         }
 

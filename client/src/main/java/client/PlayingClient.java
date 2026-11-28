@@ -28,4 +28,24 @@ public class PlayingClient implements ServerMessageObserver{
         }
 
     }
+
+    public void printHelp() {
+        System.out.println("""
+            help - show gameplay commands
+            redraw - redraw the board
+            leave - leave the game
+            move - make a move
+            resign - resign from the game
+            """);
+    }
+
+    public void leave() {
+
+    }
+
+    public void move() {
+    }
+
+    public void resign() {
+    }
 }

@@ -64,23 +64,23 @@ public class LoggedInClient implements ServerMessageObserver{
 
     }
 
-    public boolean joinGame(String[] parts, String authToken)
+    public PlayingClient joinGame(String[] parts, String authToken)
             throws IOException, InterruptedException {
         if (parts.length != 3) {
             System.out.println("Usage: join <WHITE|BLACK> <GAME_NUMBER>");
-            return false;
+            return null;
         }
 
         String color = parts[1];
         Integer gameId = gameIdFor(parts[2]);
         if (gameId == null) {
-            return false;
+            return null;
         }
 
         GameData game = findGame(gameId, authToken);
         if (game == null) {
             System.out.println("Game no longer available. Run list again.");
-            return false;
+            return null;
         }
 
         facade.joinGame(color, gameId, authToken);
@@ -89,31 +89,31 @@ public class LoggedInClient implements ServerMessageObserver{
         communicator = new WebSocketCommunicator(playing);
         communicator.connect(authToken, gameId);
 
-        return true;
+        return playing;
     }
 
 
-    public boolean observe(String[] parts, String authToken) throws IOException, InterruptedException {
+    public PlayingClient observe(String[] parts, String authToken) throws IOException, InterruptedException {
         if (parts.length != 2) {
             System.out.println("Usage: observe <GAME_ID>");
-            return false;
+            return null;
         }
 
         Integer gameID = gameIdFor(parts[1]);
         if (gameID == null) {
-            return false;
+            return null;
         }
 
         GameData game = findGame(gameID, authToken);
         if (game == null) {
             System.out.println("Game no longer available. Run list again.");
-            return false;
+            return null;
         }
 
         PlayingClient playing = new PlayingClient("WHITE", false);
         communicator = new WebSocketCommunicator(playing);
         communicator.connect(authToken, gameID);
-        return true;
+        return playing;
     }
 
     private GameData findGame(int gameID, String authToken) throws IOException, InterruptedException {
