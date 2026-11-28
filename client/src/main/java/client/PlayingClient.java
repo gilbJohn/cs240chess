@@ -7,8 +7,18 @@ import websocket.messages.ServerMessage;
 public class PlayingClient implements ServerMessageObserver{
 
     private final String color;
+    private WebSocketCommunicator communicator;
+    private String authToken;
+    private int gameID;
     public PlayingClient(String color, Boolean playing) {
         this.color = color;
+
+    }
+
+    public void setConnection(WebSocketCommunicator communicator, String authToken, int gameID) {
+        this.communicator = communicator;
+        this.authToken = authToken;
+        this.gameID = gameID;
     }
 
     @Override
@@ -40,10 +50,11 @@ public class PlayingClient implements ServerMessageObserver{
     }
 
     public void leave() {
-
+        communicator.leave(authToken, gameID);
     }
 
     public void move() {
+
     }
 
     public void resign() {

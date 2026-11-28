@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.WsMessageContext;
+import model.GameData;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -79,9 +80,58 @@ public class WebSocketHandler {
             case MAKE_MOVE -> {
 
             }
-            case LEAVE -> {
 
+
+            case LEAVE -> {
+                var auth = dataAccess.getAuth(command.getAuthToken());
+                var connection = connections.get(ctx.sessionId());
+
+                if(auth == null || connection == null
+                        || command.getGameID() == null || connection.gameID() != command.getGameID()
+                        || !connection.username().equals(auth.username())) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot Leave game")));
+                    return;
+                }
+
+                var gameData = dataAccess.getGame(command.getGameID());
+
+                if (gameData == null) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: game not found")));
+                    return;
+                }
+
+                String username = auth.username();
+                String white = gameData.whiteUsername();
+                String black = gameData.blackUsername();
+
+                if (username.equals(white)) {
+                    white = null;
+                } else if (username.equals(black)) {
+                    black = null;
+                }
+
+                GameData updatedGame = new GameData(
+                        gameData.gameID(),
+                        white,
+                        black,
+                        gameData.gameName(),
+                        gameData.game()
+                );
+                dataAccess.updateGame(updatedGame);
+
+                connections.remove(ctx.sessionId());
+
+                var notification = new NotificationMessage(username + " left the game");
+
+                for (var otherConnection : connections.values()) {
+                    if (otherConnection.gameID() == command.getGameID()) {
+                        otherConnection.context().send(gson.toJson(notification));
+                    }
+                }
             }
+
+
+
             case RESIGN -> {
             }
         }

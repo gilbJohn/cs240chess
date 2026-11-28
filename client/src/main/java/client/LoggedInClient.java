@@ -87,6 +87,8 @@ public class LoggedInClient implements ServerMessageObserver{
 
         PlayingClient playing = new PlayingClient(color, true);
         communicator = new WebSocketCommunicator(playing);
+
+        playing.setConnection(communicator, authToken, gameId);
         communicator.connect(authToken, gameId);
 
         return playing;
@@ -112,6 +114,9 @@ public class LoggedInClient implements ServerMessageObserver{
 
         PlayingClient playing = new PlayingClient("WHITE", false);
         communicator = new WebSocketCommunicator(playing);
+
+        playing.setConnection(communicator, authToken, gameID);
+
         communicator.connect(authToken, gameID);
         return playing;
     }

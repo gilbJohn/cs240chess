@@ -49,7 +49,10 @@ public class ClientMain {
                         switch (command) {
                             case "help" -> System.out.println(" ");
                             case "redraw" -> playing.printHelp();
-                            case "leave" -> playing.leave();
+                            case "leave" ->  {
+                                playing.leave();
+                                playing = null;
+                            }
                             case "move" -> playing.move();
                             case "resign" -> playing.resign();
                             default -> System.out.println("Enter a Valid Command");

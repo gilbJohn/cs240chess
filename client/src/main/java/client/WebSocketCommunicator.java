@@ -34,6 +34,39 @@ public class WebSocketCommunicator implements WebSocket.Listener {
         webSocket.sendText(gson.toJson(command), true).join();
     }
 
+    public void leave(String authToken, int gameID) {
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.LEAVE,
+                authToken,
+                gameID
+        );
+
+        webSocket.sendText(gson.toJson(command), true).join();
+    }
+
+    public void move(String authToken, int gameID) {
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.MAKE_MOVE,
+                authToken,
+                gameID
+        );
+
+        webSocket.sendText(gson.toJson(command), true).join();
+    }
+
+    public void resign(String authToken, int gameID) {
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.RESIGN,
+                authToken,
+                gameID
+        );
+
+        webSocket.sendText(gson.toJson(command), true).join();
+    }
+
+
+
+
     @Override
     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
 
