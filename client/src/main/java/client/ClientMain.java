@@ -47,8 +47,8 @@ public class ClientMain {
 
                     } else if (playing != null) {
                         switch (command) {
-                            case "help" -> System.out.println(" ");
-                            case "redraw" -> playing.printHelp();
+                            case "help" -> playing.printHelp();
+                            case "redraw" -> playing.redraw();
                             case "leave" ->  {
                                 playing.leave();
                                 playing = null;

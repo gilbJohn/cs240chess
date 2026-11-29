@@ -55,6 +55,10 @@ public class Server {
 
         javalin.ws("/ws", ws -> {
             ws.onMessage(webSocketHandler::handleMessage);
+
+            ws.onClose(ctx ->  {
+                webSocketHandler.handleClose(ctx.sessionId());
+            });
         });
     }
     public int run(int desiredPort) {

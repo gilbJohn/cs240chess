@@ -149,4 +149,8 @@ public class WebSocketHandler {
             String username,
             WsMessageContext context
     ) {}
+
+    public void handleClose(String sessionID) {
+        connections.remove(sessionID);
+    }
 }

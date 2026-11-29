@@ -59,4 +59,7 @@ public class PlayingClient implements ServerMessageObserver{
 
     public void resign() {
     }
+
+    public void redraw() {
+    }
 }

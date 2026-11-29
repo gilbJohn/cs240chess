@@ -31,6 +31,7 @@ public class WebSocketCommunicator implements WebSocket.Listener {
                 gameID
         );
 
+        System.out.println("Connecting to Game...");
         webSocket.sendText(gson.toJson(command), true).join();
     }
 
@@ -42,6 +43,7 @@ public class WebSocketCommunicator implements WebSocket.Listener {
         );
 
         webSocket.sendText(gson.toJson(command), true).join();
+        webSocket.sendClose(WebSocket.NORMAL_CLOSURE, "Leaving Game");
     }
 
     public void move(String authToken, int gameID) {
