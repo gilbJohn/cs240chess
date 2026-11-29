@@ -132,6 +132,52 @@ public class WebSocketHandler {
 
 
             case RESIGN -> {
+                var auth = dataAccess.getAuth(command.getAuthToken());
+                var connection = connections.get(ctx.sessionId());
+
+                if (auth == null || connection == null
+                        || command.getGameID() == null
+                        || connection.gameID() != command.getGameID()
+                        || !connection.username().equals(auth.username())) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot resign")));
+                    return;
+                }
+
+                var gameData = dataAccess.getGame(command.getGameID());
+
+                if (gameData == null) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
+                    return;
+                }
+
+                String username = auth.username();
+
+                boolean isPlayer = username.equals(gameData.whiteUsername()) || username.equals(gameData.blackUsername());
+
+
+                if(!isPlayer) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Observers cannot resign")));
+                    return;
+                }
+
+                var game = gameData.game();
+
+                if (game.isGameOver()) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Game is already over")));
+                    return;
+                }
+
+                game.setGameOver(true);
+                dataAccess.updateGame(gameData);
+
+                var notification = new NotificationMessage(username + " resigned");
+
+                for (var otherConnection : connections.values()) {
+                    if (otherConnection.gameID() == command.getGameID()) {
+                        otherConnection.context().send(gson.toJson(notification));
+                    }
+                }
+
             }
         }
 

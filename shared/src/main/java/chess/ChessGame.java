@@ -12,6 +12,7 @@ import java.util.Objects;
 public class ChessGame {
     private ChessBoard board;
     private  TeamColor teamTurn;
+    private boolean gameOver;
 
     public ChessGame() {
         board = new ChessBoard();
@@ -237,4 +238,13 @@ public class ChessGame {
     }
 
     // I swear I added this stuff
+
+
+    public boolean isGameOver () {
+        return gameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
+    }
 }
