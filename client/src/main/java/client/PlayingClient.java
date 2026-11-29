@@ -1,5 +1,6 @@
 package client;
 
+import chess.ChessGame;
 import com.google.gson.Gson;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
@@ -10,6 +11,7 @@ public class PlayingClient implements ServerMessageObserver{
     private WebSocketCommunicator communicator;
     private String authToken;
     private int gameID;
+    private volatile ChessGame currentGame;
     public PlayingClient(String color, Boolean playing) {
         this.color = color;
 
@@ -31,7 +33,9 @@ public class PlayingClient implements ServerMessageObserver{
             LoadGameMessage loadGameMessage = gson.fromJson(message, LoadGameMessage.class);
             System.out.println(); // Start the board on a new line
 
-            BoardRenderer.draw(loadGameMessage.getGame().getBoard(), color);
+            currentGame = loadGameMessage.getGame();
+
+            BoardRenderer.draw(currentGame.getBoard(), color);
         } else  {
             System.out.println("\nPlaying client received: " + message);
 
@@ -61,5 +65,13 @@ public class PlayingClient implements ServerMessageObserver{
     }
 
     public void redraw() {
+        ChessGame game = currentGame;
+
+        if(game == null) {
+            System.out.println("Can't load game");
+            return;
+        }
+
+        BoardRenderer.draw(game.getBoard(), color);
     }
 }

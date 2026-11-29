@@ -56,7 +56,6 @@ public class WebSocketHandler {
 
                 var message = new LoadGameMessage(gameData.game());
                 ctx.send(new Gson().toJson(message));
-
                 String username = auth.username();
                 String role;
 
