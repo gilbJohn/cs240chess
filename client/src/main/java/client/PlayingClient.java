@@ -62,6 +62,7 @@ public class PlayingClient implements ServerMessageObserver{
     }
 
     public void resign() {
+        communicator.resign(authToken, gameID);
     }
 
     public void redraw() {

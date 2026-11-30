@@ -54,7 +54,17 @@ public class ClientMain {
                                 playing = null;
                             }
                             case "move" -> playing.move();
-                            case "resign" -> playing.resign();
+                            case "resign" -> {
+                                System.out.println("Are you sure you want to resign? Y/N");
+
+                                String answer = scanner.nextLine().trim();
+
+                                if (answer.equalsIgnoreCase("yes") || answer.equalsIgnoreCase("Y")) {
+                                    playing.resign();
+                                } else {
+                                    System.out.println("resignation canceled");
+                                }
+                            }
                             default -> System.out.println("Enter a Valid Command");
                         }
                     } else {
