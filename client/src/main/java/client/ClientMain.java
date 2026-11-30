@@ -53,7 +53,7 @@ public class ClientMain {
                                 playing.leave();
                                 playing = null;
                             }
-                            case "move" -> playing.move();
+                            case "move" -> playing.move(parts);
                             case "resign" -> {
                                 System.out.println("Are you sure you want to resign? Y/N");
 

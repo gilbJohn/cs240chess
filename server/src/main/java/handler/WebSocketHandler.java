@@ -1,10 +1,13 @@
 package handler;
 
+import chess.ChessGame;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.WsMessageContext;
 import model.GameData;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -77,6 +80,111 @@ public class WebSocketHandler {
             }
 
             case MAKE_MOVE -> {
+                MakeMoveCommand moveCommand = gson.fromJson(
+                        ctx.message(),
+                        MakeMoveCommand.class
+                );
+
+                var move = moveCommand.getMove();
+
+                var auth = dataAccess.getAuth(command.getAuthToken());
+                var connection = connections.get(ctx.sessionId());
+
+                if (move == null) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: No move provided")));
+                    return;
+                }
+
+                if (auth == null || connection == null
+                        || command.getGameID() == null
+                        || connection.gameID() != command.getGameID()
+                        || !connection.username().equals(auth.username())) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot resign")));
+                    return;
+                }
+
+                var gameData = dataAccess.getGame(command.getGameID());
+
+                if (gameData == null) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
+                    return;
+                }
+
+                String username = auth.username();
+
+                boolean isPlayer = username.equals(gameData.whiteUsername()) || username.equals(gameData.blackUsername());
+
+
+                if(!isPlayer) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Observers cannot make moves")));
+                    return;
+                }
+
+                var game = gameData.game();
+
+                if (game.isGameOver()) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Game is already over")));
+                    return;
+                }
+
+
+                // Checking turn
+                String currentPlayer;
+                ChessGame.TeamColor turn = game.getTeamTurn();
+
+                if(turn == ChessGame.TeamColor.WHITE) {
+                    currentPlayer = gameData.whiteUsername();
+                } else {
+                    currentPlayer = gameData.blackUsername();
+                }
+
+                if(!username.equals(currentPlayer)) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: It is not your turn")));
+                    return;
+                }
+
+                //Checking if in checkmate or stalemate
+                if (game.isInCheckmate(turn) || game.isInStalemate(turn)) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: Game is already over")));
+                    return;
+                }
+
+                try {
+                    game.makeMove(move);
+                } catch (InvalidMoveException e) {
+                    ctx.send(gson.toJson(new ErrorMessage("Error: " + e.getMessage())));
+                    return;
+                }
+
+                dataAccess.updateGame(gameData);
+
+                var loadGame = new LoadGameMessage(game);
+
+                for (var otherConnection : connections.values()) {
+                    if (otherConnection.gameID() == command.getGameID()) {
+                        otherConnection.context().send(gson.toJson(loadGame));
+                    }
+                }
+
+                var notification = new NotificationMessage(turn + " made the move: " + move);
+
+                for (var otherConnection : connections.values()) {
+                    if (otherConnection.gameID() == command.getGameID()) {
+                        otherConnection.context().send(gson.toJson(notification));
+                    }
+                }
+
+                if (game.isInCheckmate(turn) ) {
+                    notifyGame(command.getGameID(), "Game over:" + turn + " is in checkmate");
+                }
+                else if(game.isInStalemate(turn)) {
+                    notifyGame(command.getGameID(), "Game over: stalemate");
+                } else if(game.isInCheck(turn)) {
+                    notifyGame(command.getGameID(),  turn + " is in check");
+);
+                }
+
+
 
             }
 
@@ -197,5 +305,15 @@ public class WebSocketHandler {
 
     public void handleClose(String sessionID) {
         connections.remove(sessionID);
+    }
+
+    private void notifyGame(int gameID, String message) {
+        var notification = new NotificationMessage(message);
+
+        for (var connection : connections.values()) {
+            if (connection.gameID() == gameID) {
+                connection.context().send(gson.toJson(notification));
+            }
+        }
     }
 }

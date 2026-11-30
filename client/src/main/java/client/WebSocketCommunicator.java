@@ -1,7 +1,9 @@
 package client;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import jdk.jshell.spi.ExecutionControl;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 
 import java.net.URI;
@@ -46,11 +48,11 @@ public class WebSocketCommunicator implements WebSocket.Listener {
         webSocket.sendClose(WebSocket.NORMAL_CLOSURE, "Leaving Game");
     }
 
-    public void move(String authToken, int gameID) {
-        UserGameCommand command = new UserGameCommand(
-                UserGameCommand.CommandType.MAKE_MOVE,
+    public void move(String authToken, int gameID, ChessMove move) {
+        MakeMoveCommand command = new MakeMoveCommand(
                 authToken,
-                gameID
+                gameID,
+                move
         );
 
         webSocket.sendText(gson.toJson(command), true).join();

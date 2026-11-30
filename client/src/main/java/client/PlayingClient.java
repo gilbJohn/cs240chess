@@ -1,6 +1,8 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
@@ -50,6 +52,8 @@ public class PlayingClient implements ServerMessageObserver{
             leave - leave the game
             move - make a move
             resign - resign from the game
+            
+            *Observers cannot move or resign*
             """);
     }
 
@@ -57,7 +61,23 @@ public class PlayingClient implements ServerMessageObserver{
         communicator.leave(authToken, gameID);
     }
 
-    public void move() {
+    public void move(String[] parts) {
+        if (parts.length != 3) {
+            System.out.println("Usage: move <start> <end>");
+            return;
+        }
+
+
+        ChessPosition start = parsePosition(parts[1]);
+        ChessPosition end = parsePosition(parts[2]);
+
+        if(start == null || end == null) {
+            System.out.println("Please input a valid command");
+            return;
+        }
+
+        ChessMove move = new ChessMove(start, end, null);
+        communicator.move(authToken, gameID, move);
 
     }
 
@@ -74,5 +94,25 @@ public class PlayingClient implements ServerMessageObserver{
         }
 
         BoardRenderer.draw(game.getBoard(), color);
+    }
+
+    private ChessPosition parsePosition(String square) {
+        square = square.toLowerCase();
+
+        if (square.length() != 2) {
+            return null;
+        }
+
+        char file = square.charAt(0);
+        char rank = square.charAt(1);
+
+        if (file < 'a' || file > 'h' || rank < '1' || rank > '8') {
+            return null;
+        }
+
+        int column = file - 'a' + 1;
+        int row = rank - '0';
+
+        return new ChessPosition(row, column);
     }
 }
