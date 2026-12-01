@@ -166,26 +166,18 @@ public class WebSocketHandler {
                     }
                 }
 
-                var notification = new NotificationMessage(turn + " made the move: " + move);
+                notifyGame(command.getGameID(),turn + " made the move: " + move);
 
-                for (var otherConnection : connections.values()) {
-                    if (otherConnection.gameID() == command.getGameID()) {
-                        otherConnection.context().send(gson.toJson(notification));
-                    }
-                }
+                var nextTurn = game.getTeamTurn();
 
-                if (game.isInCheckmate(turn) ) {
+                if (game.isInCheckmate(nextTurn) ) {
                     notifyGame(command.getGameID(), "Game over:" + turn + " is in checkmate");
                 }
-                else if(game.isInStalemate(turn)) {
+                else if(game.isInStalemate(nextTurn)) {
                     notifyGame(command.getGameID(), "Game over: stalemate");
-                } else if(game.isInCheck(turn)) {
+                } else if(game.isInCheck(nextTurn)) {
                     notifyGame(command.getGameID(),  turn + " is in check");
-);
                 }
-
-
-
             }
 
 

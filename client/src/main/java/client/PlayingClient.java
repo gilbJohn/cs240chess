@@ -4,7 +4,9 @@ import chess.ChessGame;
 import chess.ChessMove;
 import chess.ChessPosition;
 import com.google.gson.Gson;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 public class PlayingClient implements ServerMessageObserver{
@@ -38,11 +40,14 @@ public class PlayingClient implements ServerMessageObserver{
             currentGame = loadGameMessage.getGame();
 
             BoardRenderer.draw(currentGame.getBoard(), color);
-        } else  {
-            System.out.println("\nPlaying client received: " + message);
+        } else  if(serverMessage.getServerMessageType() == ServerMessage.ServerMessageType.ERROR) {
+            ErrorMessage error = gson.fromJson(message, ErrorMessage.class);
+            System.out.println("\n" + error.getError());
 
+        } else if (serverMessage.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION){
+            NotificationMessage notification = gson.fromJson(message, NotificationMessage.class);
+            System.out.println("\n" + notification.getError());
         }
-
     }
 
     public void printHelp() {
