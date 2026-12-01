@@ -13,6 +13,7 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 
+import javax.xml.crypto.Data;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -42,7 +43,7 @@ public class WebSocketHandler {
                     return;
                 }
 
-                if(command.getGameID() == null) {
+                if (command.getGameID() == null) {
                     var error = new ErrorMessage("Error: Invalid Game ID");
                     ctx.send(new Gson().toJson(error));
                     return;
@@ -50,7 +51,7 @@ public class WebSocketHandler {
 
                 var gameData = dataAccess.getGame(command.getGameID());
 
-                if(gameData == null) {
+                if (gameData == null) {
                     var error = new ErrorMessage("Error: Game Not Found");
                     ctx.send(new Gson().toJson(error));
                     return;
@@ -62,7 +63,7 @@ public class WebSocketHandler {
                 String username = auth.username();
                 String role;
 
-                if(username.equals(gameData.whiteUsername())) {
+                if (username.equals(gameData.whiteUsername())) {
                     role = "White";
                 } else if (username.equals(gameData.blackUsername())) {
                     role = "Black";
@@ -72,8 +73,8 @@ public class WebSocketHandler {
 
                 var notification = new NotificationMessage(username + " connected as " + role);
 
-                for (var connection: connections.values()) {
-                    if(connection.gameID() == command.getGameID() && !connection.context().sessionId().equals(ctx.sessionId())) {
+                for (var connection : connections.values()) {
+                    if (connection.gameID() == command.getGameID() && !connection.context().sessionId().equals(ctx.sessionId())) {
                         connection.context().send(gson.toJson(notification));
                     }
                 }
@@ -88,22 +89,7 @@ public class WebSocketHandler {
                 var move = moveCommand.getMove();
 
                 var auth = dataAccess.getAuth(command.getAuthToken());
-                var connection = connections.get(ctx.sessionId());
-
-                if (move == null) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: No move provided")));
-                    return;
-                }
-
-                if (auth == null || connection == null
-                        || command.getGameID() == null
-                        || connection.gameID() != command.getGameID()
-                        || !connection.username().equals(auth.username())) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot resign")));
-                    return;
-                }
-
-                var gameData = dataAccess.getGame(command.getGameID());
+                var gameData = getValidGame(ctx, command);
 
                 if (gameData == null) {
                     ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
@@ -112,11 +98,7 @@ public class WebSocketHandler {
 
                 String username = auth.username();
 
-                boolean isPlayer = username.equals(gameData.whiteUsername()) || username.equals(gameData.blackUsername());
-
-
-                if(!isPlayer) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: Observers cannot make moves")));
+                if (!validatePlayer(ctx, username, gameData)) {
                     return;
                 }
 
@@ -132,13 +114,13 @@ public class WebSocketHandler {
                 String currentPlayer;
                 ChessGame.TeamColor turn = game.getTeamTurn();
 
-                if(turn == ChessGame.TeamColor.WHITE) {
+                if (turn == ChessGame.TeamColor.WHITE) {
                     currentPlayer = gameData.whiteUsername();
                 } else {
                     currentPlayer = gameData.blackUsername();
                 }
 
-                if(!username.equals(currentPlayer)) {
+                if (!username.equals(currentPlayer)) {
                     ctx.send(gson.toJson(new ErrorMessage("Error: It is not your turn")));
                     return;
                 }
@@ -180,35 +162,26 @@ public class WebSocketHandler {
                 var nextTurn = game.getTeamTurn();
 
                 String nextPlayer;
-                if(nextTurn == ChessGame.TeamColor.WHITE) {
+                if (nextTurn == ChessGame.TeamColor.WHITE) {
                     nextPlayer = gameData.whiteUsername();
                 } else {
                     nextPlayer = gameData.blackUsername();
                 }
 
-                if (game.isInCheckmate(nextTurn) ) {
+                if (game.isInCheckmate(nextTurn)) {
                     notifyGame(command.getGameID(), "Game over:" + nextPlayer + " is in checkmate");
-                }
-                else if(game.isInStalemate(nextTurn)) {
+                } else if (game.isInStalemate(nextTurn)) {
                     notifyGame(command.getGameID(), "Game over: stalemate");
-                } else if(game.isInCheck(nextTurn)) {
-                    notifyGame(command.getGameID(),  nextPlayer + " is in check");
+                } else if (game.isInCheck(nextTurn)) {
+                    notifyGame(command.getGameID(), nextPlayer + " is in check");
                 }
             }
 
 
             case LEAVE -> {
                 var auth = dataAccess.getAuth(command.getAuthToken());
-                var connection = connections.get(ctx.sessionId());
+                var gameData = getValidGame(ctx, command);
 
-                if(auth == null || connection == null
-                        || command.getGameID() == null || connection.gameID() != command.getGameID()
-                        || !connection.username().equals(auth.username())) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot Leave game")));
-                    return;
-                }
-
-                var gameData = dataAccess.getGame(command.getGameID());
 
                 if (gameData == null) {
                     ctx.send(gson.toJson(new ErrorMessage("Error: game not found")));
@@ -246,20 +219,9 @@ public class WebSocketHandler {
             }
 
 
-
             case RESIGN -> {
                 var auth = dataAccess.getAuth(command.getAuthToken());
-                var connection = connections.get(ctx.sessionId());
-
-                if (auth == null || connection == null
-                        || command.getGameID() == null
-                        || connection.gameID() != command.getGameID()
-                        || !connection.username().equals(auth.username())) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: Cannot resign")));
-                    return;
-                }
-
-                var gameData = dataAccess.getGame(command.getGameID());
+                var gameData = getValidGame(ctx, command);
 
                 if (gameData == null) {
                     ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
@@ -268,11 +230,7 @@ public class WebSocketHandler {
 
                 String username = auth.username();
 
-                boolean isPlayer = username.equals(gameData.whiteUsername()) || username.equals(gameData.blackUsername());
-
-
-                if(!isPlayer) {
-                    ctx.send(gson.toJson(new ErrorMessage("Error: Observers cannot resign")));
+                if (!validatePlayer(ctx, username, gameData)) {
                     return;
                 }
 
@@ -309,7 +267,8 @@ public class WebSocketHandler {
             int gameID,
             String username,
             WsMessageContext context
-    ) {}
+    ) {
+    }
 
     public void handleClose(String sessionID) {
         connections.remove(sessionID);
@@ -324,4 +283,39 @@ public class WebSocketHandler {
             }
         }
     }
+
+    private boolean validatePlayer(WsMessageContext ctx, String username, GameData gameData) {
+        boolean isPlayer = username.equals(gameData.whiteUsername())
+                || username.equals(gameData.blackUsername());
+
+        if (!isPlayer) {
+            ctx.send(gson.toJson(new ErrorMessage("Error: Observers cannot do that")));
+            return false;
+        }
+
+        return true;
+    }
+
+    private GameData getValidGame(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
+
+        var auth = dataAccess.getAuth(command.getAuthToken());
+        var connection = connections.get(ctx.sessionId());
+
+        if (auth == null || connection == null
+                || command.getGameID() == null
+                || connection.gameID() != command.getGameID()
+                || !connection.username().equals(auth.username())) {
+            ctx.send(gson.toJson(new ErrorMessage("Error: Invalid connection")));
+            return null;
+        }
+
+        var gameData = dataAccess.getGame(command.getGameID());
+
+        if (gameData == null) {
+            ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
+            return null;
+        }
+        return gameData;
+    }
+
 }
