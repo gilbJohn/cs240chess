@@ -1,17 +1,14 @@
 package client;
 
-import chess.*;
-
 import java.io.IOException;
-import java.util.Objects;
 import java.util.Scanner;
 
 public class ClientMain {
     private static PlayingClient playing = null;
     private static String authToken = null;
-    private static final ServerFacade facade = new ServerFacade(8080);
-    private static final LoggedOutClient loggedOut = new LoggedOutClient(facade);
-    private static final LoggedInClient loggedIn = new LoggedInClient(facade);
+    private static final ServerFacade FACADE = new ServerFacade(8080);
+    private static final LoggedOutClient LOGGED_OUT_CLIENT = new LoggedOutClient(FACADE);
+    private static final LoggedInClient LOGGED_IN_CLIENT = new LoggedInClient(FACADE);
 
     public static void main(String[] args) throws IOException, InterruptedException {
 
@@ -80,21 +77,21 @@ public class ClientMain {
 
     private static void handleLogout(String[] parts, Scanner scanner) throws IOException, InterruptedException {
         switch (parts[0]) {
-            case "help" -> loggedOut.printHelp();
-            case "register" -> authToken = loggedOut.register(parts);
-            case "login" -> authToken = loggedOut.login(parts);
+            case "help" -> LOGGED_OUT_CLIENT.printHelp();
+            case "register" -> authToken = LOGGED_OUT_CLIENT.register(parts);
+            case "login" -> authToken = LOGGED_OUT_CLIENT.login(parts);
             default -> System.out.println("Please enter a valid command.");
         }
     }
 
     private static void handleLoggin(String[] parts, Scanner scanner) throws IOException, InterruptedException {
         switch (parts[0]) {
-            case "help" -> loggedIn.printHelp();
-            case "logout" -> authToken = loggedIn.logout(authToken);
-            case "create" -> loggedIn.createGame(parts, authToken);
-            case "list" -> loggedIn.listGames(authToken);
-            case "join" -> playing = loggedIn.joinGame(parts, authToken);
-            case "observe" -> playing = loggedIn.observe(parts, authToken);
+            case "help" -> LOGGED_IN_CLIENT.printHelp();
+            case "logout" -> authToken = LOGGED_IN_CLIENT.logout(authToken);
+            case "create" -> LOGGED_IN_CLIENT.createGame(parts, authToken);
+            case "list" -> LOGGED_IN_CLIENT.listGames(authToken);
+            case "join" -> playing = LOGGED_IN_CLIENT.joinGame(parts, authToken);
+            case "observe" -> playing = LOGGED_IN_CLIENT.observe(parts, authToken);
             default -> System.out.println("Please enter a valid command.");
         }
     }
