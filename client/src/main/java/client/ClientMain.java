@@ -9,12 +9,12 @@ import java.util.Scanner;
 public class ClientMain {
     private static PlayingClient playing = null;
     private static String authToken = null;
+    private static final ServerFacade facade = new ServerFacade(8080);
+    private static final LoggedOutClient loggedOut = new LoggedOutClient(facade);
+    private static final LoggedInClient loggedIn = new LoggedInClient(facade);
 
     public static void main(String[] args) throws IOException, InterruptedException {
 
-        ServerFacade facade = new ServerFacade(8080);
-        LoggedOutClient loggedOut = new LoggedOutClient(facade);
-        LoggedInClient loggedIn = new LoggedInClient(facade);
 
 
         try (Scanner scanner = new Scanner(System.in)) {
@@ -38,28 +38,10 @@ public class ClientMain {
                 if ("quit".equals(command)) {
                     break;
                 }
-
                 try {
-                    if (authToken == null) {
-                        switch (command) {
-                            case "help" -> loggedOut.printHelp();
-                            case "register" -> authToken = loggedOut.register(parts);
-                            case "login" -> authToken = loggedOut.login(parts);
-                            default -> System.out.println("Please enter a valid command.");
-                        }
-                    }
+                    if (authToken == null) {handleLogout(parts, scanner);}
                     else if (playing != null) {handlePlaying(parts, scanner);}
-                    else {
-                        switch (command) {
-                            case "help" -> loggedIn.printHelp();
-                            case "logout" -> authToken = loggedIn.logout(authToken);
-                            case "create" -> loggedIn.createGame(parts, authToken);
-                            case "list" -> loggedIn.listGames(authToken);
-                            case "join" -> playing = loggedIn.joinGame(parts, authToken);
-                            case "observe" -> playing = loggedIn.observe(parts, authToken);
-                            default -> System.out.println("Please enter a valid command.");
-                        }
-                    }
+                    else {handleLoggin(parts, scanner);}
                 } catch (IOException | RuntimeException e) {
                     System.out.print(e.getMessage());
                 } catch (InterruptedException e) {
@@ -92,6 +74,28 @@ public class ClientMain {
             }
             case "highlight" -> playing.highlight(parts);
             default -> System.out.println("Enter a Valid Command");
+        }
+    }
+
+
+    private static void handleLogout(String[] parts, Scanner scanner) throws IOException, InterruptedException {
+        switch (parts[0]) {
+            case "help" -> loggedOut.printHelp();
+            case "register" -> authToken = loggedOut.register(parts);
+            case "login" -> authToken = loggedOut.login(parts);
+            default -> System.out.println("Please enter a valid command.");
+        }
+    }
+
+    private static void handleLoggin(String[] parts, Scanner scanner) throws IOException, InterruptedException {
+        switch (parts[0]) {
+            case "help" -> loggedIn.printHelp();
+            case "logout" -> authToken = loggedIn.logout(authToken);
+            case "create" -> loggedIn.createGame(parts, authToken);
+            case "list" -> loggedIn.listGames(authToken);
+            case "join" -> playing = loggedIn.joinGame(parts, authToken);
+            case "observe" -> playing = loggedIn.observe(parts, authToken);
+            default -> System.out.println("Please enter a valid command.");
         }
     }
 }
