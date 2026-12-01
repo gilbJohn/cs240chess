@@ -49,10 +49,7 @@ public class ClientMain {
                         switch (command) {
                             case "help" -> playing.printHelp();
                             case "redraw" -> playing.redraw();
-                            case "leave" ->  {
-                                playing.leave();
-                                playing = null;
-                            }
+                            case "leave" ->  {playing.leave(); playing = null;}
                             case "move" -> playing.move(parts);
                             case "resign" -> {
                                 System.out.println("Are you sure you want to resign? Y/N");
@@ -65,6 +62,7 @@ public class ClientMain {
                                     System.out.println("resignation canceled");
                                 }
                             }
+                            case "highlight" -> playing.highlight(parts);
                             default -> System.out.println("Enter a Valid Command");
                         }
                     } else {

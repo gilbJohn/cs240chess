@@ -5,9 +5,15 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.Set;
+
 public class BoardRenderer {
 
     public static void draw(ChessBoard board, String color) {
+        draw(board, color, Set.of(), null);
+    }
+
+    public static void draw(ChessBoard board, String color, Set<ChessPosition> highlights, ChessPosition selected) {
         boolean blackPerspective = "BLACK".equals(color);
 
         System.out.println(blackPerspective ? "   h  g  f  e  d  c  b  a" : "   a  b  c  d  e  f  g  h");
@@ -18,10 +24,19 @@ public class BoardRenderer {
 
             for (int col = 0; col < 8; col++) {
                 int file = blackPerspective ? 8 - col : col + 1;
-                ChessPiece piece = board.getPiece(new ChessPosition(rank, file));
-                String background = (rank + file) % 2 == 0
-                        ? "\033[48;5;245m"  // Dark square
-                        : "\033[48;5;252m"; // Light square
+                ChessPosition position = new ChessPosition(rank, file);
+                ChessPiece piece = board.getPiece(position);
+                String background;
+
+                if (position.equals(selected)) {
+                    background = "\\033[48;5;226m";
+                } else if(highlights.contains(position)) {
+                    background = "\033[48;5;46m";
+                } else if((rank + file) % 2 == 0) {
+                    background = "\033[48;5;245m";
+                } else {
+                    background = "\033[48;5;252m";
+                }
 
                 System.out.print(background + "\033[30m" + " " + pieceSymbol(piece) + " " + "\033[0m");
             }
@@ -49,4 +64,6 @@ public class BoardRenderer {
 
         return symbol;
     }
+
+
 }

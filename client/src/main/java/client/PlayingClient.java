@@ -9,6 +9,9 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class PlayingClient implements ServerMessageObserver{
 
     private final String color;
@@ -57,8 +60,9 @@ public class PlayingClient implements ServerMessageObserver{
             leave - leave the game
             move - make a move
             resign - resign from the game
+            highlight <square> - show legal moves for a piece
             
-            *Observers cannot move or resign*
+            * Observers cannot move or resign *
             """);
     }
 
@@ -119,5 +123,40 @@ public class PlayingClient implements ServerMessageObserver{
         int row = rank - '0';
 
         return new ChessPosition(row, column);
+    }
+
+    public void highlight(String[] parts) {
+        if (parts.length != 2) {
+            System.out.println("Usage: highlight <square>");
+            return;
+        }
+        ChessPosition start = parsePosition(parts[1]);
+
+        if(start == null) {
+            System.out.println("Please put a valid square");
+            return;
+        }
+
+        ChessGame game = currentGame;
+        if (game == null) {
+            System.out.println("can't load game");
+            return;
+        }
+
+        Gson gson = new Gson();
+        ChessGame gameCopy = gson.fromJson(gson.toJson(game), ChessGame.class);
+
+        var moves = gameCopy.validMoves(start);
+        if(moves == null) {
+            System.out.println("There is no piece on that square.");
+            return;
+        }
+
+        Set<ChessPosition> highlights = new HashSet<>();
+        for (ChessMove move: moves) {
+            highlights.add(move.getEndPosition());
+        }
+
+        BoardRenderer.draw(gameCopy.getBoard(), color, highlights, start);
     }
 }
