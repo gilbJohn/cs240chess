@@ -154,12 +154,15 @@ public class WebSocketHandler {
         );
 
         var move = moveCommand.getMove();
+        if (move == null) {
+            ctx.send(gson.toJson(new ErrorMessage("Error: No move provided")));
+            return;
+        }
 
         var auth = dataAccess.getAuth(command.getAuthToken());
         var gameData = getValidGame(ctx, command);
 
         if (gameData == null) {
-            ctx.send(gson.toJson(new ErrorMessage("Error: Game not found")));
             return;
         }
 
