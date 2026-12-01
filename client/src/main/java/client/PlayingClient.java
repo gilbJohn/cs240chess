@@ -2,6 +2,7 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import websocket.messages.ErrorMessage;
@@ -10,6 +11,7 @@ import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class PlayingClient implements ServerMessageObserver{
@@ -71,8 +73,8 @@ public class PlayingClient implements ServerMessageObserver{
     }
 
     public void move(String[] parts) {
-        if (parts.length != 3) {
-            System.out.println("Usage: move <start> <end>");
+        if (parts.length != 3  && parts.length != 4) {
+            System.out.println("Usage: move <start> <end> [[queen|rook|bishop|knight] (If promoting a pawn)");
             return;
         }
 
@@ -85,7 +87,22 @@ public class PlayingClient implements ServerMessageObserver{
             return;
         }
 
-        ChessMove move = new ChessMove(start, end, null);
+        ChessPiece.PieceType promotion = null;
+
+        if (parts.length == 4) {
+            switch (parts[3].toLowerCase(Locale.ROOT)) {
+                case "queen" -> promotion = ChessPiece.PieceType.QUEEN;
+                case "rook" -> promotion = ChessPiece.PieceType.ROOK;
+                case "knight" -> promotion = ChessPiece.PieceType.KNIGHT;
+                case "bishop" -> promotion = ChessPiece.PieceType.BISHOP;
+                default -> {
+                    System.out.println("Choose queen, rook, bishop, or knight");
+                    return;
+                }
+            }
+        }
+
+        ChessMove move = new ChessMove(start, end, promotion);
         communicator.move(authToken, gameID, move);
 
     }

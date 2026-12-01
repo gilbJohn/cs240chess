@@ -29,7 +29,7 @@ public class BoardRenderer {
                 String background;
 
                 if (position.equals(selected)) {
-                    background = "\\033[48;5;226m";
+                    background = "\033[48;5;226m";
                 } else if(highlights.contains(position)) {
                     background = "\033[48;5;46m";
                 } else if((rank + file) % 2 == 0) {

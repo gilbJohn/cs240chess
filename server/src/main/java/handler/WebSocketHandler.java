@@ -192,7 +192,7 @@ public class WebSocketHandler {
                 else if(game.isInStalemate(nextTurn)) {
                     notifyGame(command.getGameID(), "Game over: stalemate");
                 } else if(game.isInCheck(nextTurn)) {
-                    notifyGame(command.getGameID(),  turn + " is in check");
+                    notifyGame(command.getGameID(),  nextPlayer + " is in check");
                 }
             }
 
